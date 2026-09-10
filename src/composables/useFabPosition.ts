@@ -1,25 +1,34 @@
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 const STORAGE_KEY = 'fab-position'
 const FAB_SIZE = 56
 const MARGIN = 16
 const DRAG_THRESHOLD = 6
+// Fallback caso a navbar ainda não esteja no DOM na primeira medição.
+const FALLBACK_NAV_HEIGHT = 72
 
 interface Position {
   x: number
   y: number
 }
 
+/** Altura da barra de navegação fixa que não pode ser coberta pelo FAB. */
+function bottomReserved(): number {
+  const nav = document.querySelector('.bottom-nav')
+  const height = nav?.getBoundingClientRect().height ?? 0
+  return (height || FALLBACK_NAV_HEIGHT) + MARGIN
+}
+
 function defaultPosition(): Position {
   return {
     x: window.innerWidth - FAB_SIZE - MARGIN,
-    y: window.innerHeight - FAB_SIZE - MARGIN * 6,
+    y: window.innerHeight - FAB_SIZE - bottomReserved(),
   }
 }
 
 function clamp(pos: Position): Position {
   const maxX = Math.max(window.innerWidth - FAB_SIZE - MARGIN, MARGIN)
-  const maxY = Math.max(window.innerHeight - FAB_SIZE - MARGIN, MARGIN)
+  const maxY = Math.max(window.innerHeight - FAB_SIZE - bottomReserved(), MARGIN)
 
   return {
     x: Math.min(Math.max(pos.x, MARGIN), maxX),
@@ -46,6 +55,21 @@ export function useFabPosition() {
   function savePosition() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(position.value))
   }
+
+  function reclamp() {
+    position.value = clamp(position.value)
+  }
+
+  onMounted(() => {
+    reclamp()
+    window.addEventListener('resize', reclamp)
+    window.addEventListener('orientationchange', reclamp)
+  })
+
+  onUnmounted(() => {
+    window.removeEventListener('resize', reclamp)
+    window.removeEventListener('orientationchange', reclamp)
+  })
 
   function startDrag(event: PointerEvent, onClick: () => void) {
     event.preventDefault()
