@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { List } from '@/types/models/List';
 import { useRoute } from 'vue-router';
+import ListActionsMenu from '@/components/lists/ListActionsMenu.vue';
 
 defineProps<{
   currentList: List|undefined
@@ -18,11 +19,14 @@ const HIDDEN_ON = ['lists-index', 'settings']
 
 
 <template>
-  <header v-if="!HIDDEN_ON.includes(String(route.name))" class="header">
+  <header v-if="!HIDDEN_ON.includes(String(route.name))" class="header" data-app-header>
     <button type="button" class="list-select" @click="emit('select-list')" aria-label="Selecionar lista">
       <span class="name">{{ currentList?.title ?? 'Selecionar lista' }}</span>
       <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
     </button>
+
+    <!-- Ações da lista inteira: só no detalhe, separadas das ações de criação (FAB). -->
+    <ListActionsMenu v-if="route.name === 'list' && currentList" :list="currentList" />
   </header>
 </template>
 
@@ -30,6 +34,7 @@ const HIDDEN_ON = ['lists-index', 'settings']
 <style scoped>
 .header {
   display: flex;
+  gap: var(--space-sm);
   align-items: center;
   justify-content: space-between;
   padding: var(--space-xs) var(--space-md);
@@ -41,6 +46,7 @@ const HIDDEN_ON = ['lists-index', 'settings']
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   min-height: 44px;
   font-size: 1rem;
   font-weight: 500;

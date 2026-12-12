@@ -3,6 +3,8 @@ import type { ListItem } from "@/types/models/ListItem";
 import type { ListItemRaw } from "@/types/dtos/listItem/ListItemRaw";
 import type { ListItemResponse } from "@/types/dtos/listItem/ListItemResponseDTO";
 import type { ListItemsResponse } from "@/types/dtos/listItem/ListItemsResponseDTO";
+import type { UncheckAllResponse } from "@/types/dtos/listItem/UncheckAllResponse";
+import type { DeleteCompletedResponse } from "@/types/dtos/listItem/DeleteCompletedResponse";
 
 export const itemService = {
   async addItem(listId: string, payload: { name: string; description: string | null }): Promise<ListItem> {
@@ -27,6 +29,18 @@ export const itemService = {
 
   async deleteItem(listId: string, itemId: string): Promise<void> {
     await client.delete(`/lists/${listId}/items/${itemId}`);
+  },
+
+  /** Desmarca os concluídos. `items` é o estado completo da lista após a operação. */
+  async uncheckAll(listId: string): Promise<{ count: number; items: ListItem[] }> {
+    const { data } = await client.post<UncheckAllResponse>(`/lists/${listId}/items/uncheck-all`);
+    return { count: data.unchecked, items: data.items.map(raw => this.transform(raw)) };
+  },
+
+  /** Exclui os concluídos. `items` são os itens que restaram na lista. */
+  async deleteCompleted(listId: string): Promise<{ count: number; items: ListItem[] }> {
+    const { data } = await client.delete<DeleteCompletedResponse>(`/lists/${listId}/items/completed`);
+    return { count: data.deleted, items: data.items.map(raw => this.transform(raw)) };
   },
 
   transform(raw: ListItemRaw): ListItem {

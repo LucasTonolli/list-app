@@ -7,6 +7,10 @@ export interface ActionMenuItem {
   /** Classe do Remix Icon, ex.: 'ri-pencil-line'. */
   icon: string
   danger?: boolean
+  /** Visível e focável, mas não selecionável (ex.: nada a fazer no momento). */
+  disabled?: boolean
+  /** Texto secundário abaixo do rótulo (ex.: quantidade afetada). */
+  hint?: string
 }
 
 const props = defineProps<{
@@ -20,6 +24,8 @@ const emit = defineEmits<{
 }>()
 
 const MENU_GAP = 4
+/** Distância mínima entre o menu e as bordas da tela. */
+const VIEWPORT_MARGIN = 8
 const menuId = useId()
 
 const isOpen = ref(false)
@@ -41,7 +47,10 @@ function focusItem(index: number) {
 function updatePosition() {
   const rect = trigger.value?.getBoundingClientRect()
   if (!rect) return
-  const right = `${window.innerWidth - rect.right}px`
+  const menuWidth = menu.value?.offsetWidth ?? 0
+  // Alinha pela direita do botão, mas sem deixar o menu sair pela esquerda da tela.
+  const maxRight = window.innerWidth - menuWidth - VIEWPORT_MARGIN
+  const right = `${Math.max(VIEWPORT_MARGIN, Math.min(window.innerWidth - rect.right, maxRight))}px`
   const menuHeight = menu.value?.offsetHeight ?? 0
   const fitsBelow = rect.bottom + MENU_GAP + menuHeight <= window.innerHeight
   menuStyle.value = fitsBelow
@@ -130,9 +139,10 @@ function onMenuKeydown(event: KeyboardEvent) {
   }
 }
 
-function select(key: string) {
+function select(item: ActionMenuItem) {
+  if (item.disabled) return
   close({ restoreFocus: true })
-  emit('select', key)
+  emit('select', item.key)
 }
 
 onBeforeUnmount(removeListeners)
@@ -173,11 +183,15 @@ defineExpose({ close })
           role="menuitem"
           class="menu-item"
           :class="{ danger: item.danger }"
+          :aria-disabled="item.disabled ? 'true' : undefined"
           :data-test="`action-${item.key}`"
-          @click.stop="select(item.key)"
+          @click.stop="select(item)"
         >
           <i :class="item.icon" aria-hidden="true"></i>
-          {{ item.label }}
+          <span class="menu-text">
+            <span>{{ item.label }}</span>
+            <span v-if="item.hint" class="menu-hint">{{ item.hint }}</span>
+          </span>
         </button>
       </li>
     </ul>
@@ -203,8 +217,9 @@ defineExpose({ close })
 
 .menu {
   position: fixed;
-  z-index: 10;
+  z-index: 110;
   min-width: 180px;
+  max-width: calc(100vw - 16px);
   padding: 4px;
   list-style: none;
   background: var(--color-bg);
@@ -230,6 +245,27 @@ defineExpose({ close })
   font-size: 1.1rem;
 }
 
+.menu-text {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  line-height: 1.3;
+}
+
+.menu-hint {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.menu-item[aria-disabled='true'] {
+  cursor: not-allowed;
+  color: var(--color-muted);
+}
+
+.menu-item.danger[aria-disabled='true'] {
+  color: color-mix(in srgb, #dc2626, #fff 35%);
+}
+
 .menu-item:hover,
 .menu-item:focus-visible {
   background: var(--color-surface);
@@ -244,8 +280,8 @@ defineExpose({ close })
   color: #dc2626;
 }
 
-.menu-item.danger:hover,
-.menu-item.danger:focus-visible {
+.menu-item.danger:not([aria-disabled='true']):hover,
+.menu-item.danger:not([aria-disabled='true']):focus-visible {
   background: color-mix(in srgb, var(--color-danger), #fff 94%);
 }
 </style>
