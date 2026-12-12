@@ -19,6 +19,13 @@ function bottomReserved(): number {
   return (height || FALLBACK_NAV_HEIGHT) + MARGIN
 }
 
+/** Limite superior: abaixo do cabeçalho do app (que já fica abaixo da safe area). */
+function topReserved(): number {
+  const header = document.querySelector('[data-app-header]')
+  const bottom = header?.getBoundingClientRect().bottom ?? 0
+  return Math.max(bottom, 0) + MARGIN
+}
+
 function defaultPosition(): Position {
   return {
     x: window.innerWidth - FAB_SIZE - MARGIN,
@@ -27,12 +34,13 @@ function defaultPosition(): Position {
 }
 
 function clamp(pos: Position): Position {
+  const minY = topReserved()
   const maxX = Math.max(window.innerWidth - FAB_SIZE - MARGIN, MARGIN)
-  const maxY = Math.max(window.innerHeight - FAB_SIZE - bottomReserved(), MARGIN)
+  const maxY = Math.max(window.innerHeight - FAB_SIZE - bottomReserved(), minY)
 
   return {
     x: Math.min(Math.max(pos.x, MARGIN), maxX),
-    y: Math.min(Math.max(pos.y, MARGIN), maxY),
+    y: Math.min(Math.max(pos.y, minY), maxY),
   }
 }
 
@@ -48,15 +56,29 @@ function loadPosition(): Position {
 
 const position = ref<Position>(loadPosition())
 const isDragging = ref(false)
+/** Dimensões da viewport, reativas, para posicionar as ações do FAB. */
+const viewport = ref({ width: window.innerWidth, height: window.innerHeight })
 
 export const FAB_BUTTON_SIZE = FAB_SIZE
 
+interface DragCallbacks {
+  /** Toque/clique simples (sem arrastar). */
+  onClick: () => void
+  /** O arraste começou (ex.: para fechar o menu aberto). */
+  onDragStart?: () => void
+}
+
 export function useFabPosition() {
   function savePosition() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(position.value))
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(position.value))
+    } catch {
+      // Sem persistência disponível: a posição vale só para esta sessão.
+    }
   }
 
   function reclamp() {
+    viewport.value = { width: window.innerWidth, height: window.innerHeight }
     position.value = clamp(position.value)
   }
 
@@ -71,8 +93,17 @@ export function useFabPosition() {
     window.removeEventListener('orientationchange', reclamp)
   })
 
-  function startDrag(event: PointerEvent, onClick: () => void) {
+  function startDrag(event: PointerEvent, callbacks: DragCallbacks) {
+    // Só o botão principal do mouse (ou toque/caneta) arrasta.
+    if (event.button !== 0) return
     event.preventDefault()
+
+    const target = event.currentTarget as HTMLElement | null
+    try {
+      target?.setPointerCapture(event.pointerId)
+    } catch {
+      // Sem captura (ex.: ambiente de teste): os listeners na window já cobrem o movimento.
+    }
 
     const startX = event.clientX
     const startY = event.clientY
@@ -87,6 +118,7 @@ export function useFabPosition() {
       if (!moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
         moved = true
         isDragging.value = true
+        callbacks.onDragStart?.()
       }
 
       if (moved) {
@@ -94,21 +126,35 @@ export function useFabPosition() {
       }
     }
 
-    function onPointerUp() {
+    function cleanup() {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
+    }
 
+    function onPointerUp() {
+      cleanup()
       if (moved) {
         savePosition()
         isDragging.value = false
       } else {
-        onClick()
+        callbacks.onClick()
+      }
+    }
+
+    // Gesto interrompido pelo sistema (rolagem, troca de app): não conta como toque.
+    function onPointerCancel() {
+      cleanup()
+      if (moved) {
+        savePosition()
+        isDragging.value = false
       }
     }
 
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
   }
 
-  return { position, isDragging, startDrag }
+  return { position, isDragging, viewport, startDrag }
 }
