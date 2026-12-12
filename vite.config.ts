@@ -11,18 +11,25 @@ export default defineConfig({
     vueDevTools(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Arquivos de public/ fora do manifest que também devem funcionar offline.
+      includeAssets: ['favicon.ico', 'favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Lists App',
+        // Identidade estável do app instalado: não muda se start_url mudar no futuro.
+        id: '/',
+        name: 'Lists',
         short_name: 'Lists',
         description: 'Gerencie suas listas colaborativas',
-        theme_color: '#6366f1',
+        theme_color: '#4F46E5',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
+        scope: '/',
+        lang: 'pt-BR',
         icons: [
-          { src: '/icons/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/android-chrome-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-          { src: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // Quadrado sem cantos: o sistema aplica a máscara; o símbolo fica na zona segura de 80%.
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     })
