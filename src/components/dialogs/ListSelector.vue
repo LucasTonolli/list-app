@@ -1,7 +1,8 @@
 
 <script setup lang="ts">
 import type { List } from '@/types/models/List';
-import { ref, type DeepReadonly } from 'vue'
+import { nextTick, ref, type DeepReadonly } from 'vue'
+import ActionMenu, { type ActionMenuItem } from '@/components/ui/ActionMenu.vue'
 
 
 defineProps<{
@@ -14,9 +15,14 @@ const emit = defineEmits<{
   (e: 'edit', id: string): void
 }>()
 
+const LIST_ACTIONS: ActionMenuItem[] = [
+  { key: 'edit', label: 'Editar lista', icon: 'ri-pencil-line' },
+  { key: 'remove', label: 'Excluir lista', icon: 'ri-delete-bin-line', danger: true },
+]
 
 const dialog = ref<HTMLDialogElement | null>(null)
 const listToRemove = ref<DeepReadonly<List> | null>(null)
+const cancelRemoveButton = ref<HTMLButtonElement | null>(null)
 
 function open(): void {
   dialog.value?.showModal()
@@ -26,6 +32,15 @@ function close(): void {
   dialog.value?.close()
 }
 
+async function handleAction(key: string, list: DeepReadonly<List>) {
+  if (key === 'edit') {
+    emit('edit', list.id)
+  } else if (key === 'remove') {
+    listToRemove.value = list
+    await nextTick()
+    cancelRemoveButton.value?.focus()
+  }
+}
 
 function confirmRemove() {
   if (!listToRemove.value) return
@@ -39,62 +54,71 @@ defineExpose({ open, close })
 
 
 <template>
-  <dialog ref="dialog" class="dialog">
-    <div class="sheet">
-      <header class="header">
-        <h2>Selecionar lista</h2>
-        <button class="icon-btn" @click="close">
-          <i class="ri-close-line"></i>
+  <dialog ref="dialog" class="dialog" aria-labelledby="list-selector-title">
+    <div class="sheet selector-sheet">
+      <header class="sheet-header">
+        <h2 id="list-selector-title">Selecionar lista</h2>
+        <button type="button" class="icon-btn close-btn" aria-label="Fechar" @click="close">
+          <i class="ri-close-line" aria-hidden="true"></i>
         </button>
       </header>
 
-       <RouterLink to="/" class="global-link">
-        <i class="ri-list-check"></i>
-        Acessar todas as listas
+      <RouterLink to="/" class="global-link" data-test="all-lists-link" @click="close">
+        <i class="ri-list-check" aria-hidden="true"></i>
+        <span>Todas as listas</span>
+        <i class="ri-arrow-right-s-line chevron" aria-hidden="true"></i>
       </RouterLink>
 
       <hr />
-      <ul class="list">
+
+      <p v-if="lists.length === 0" class="empty">
+        Nenhuma lista criada
+      </p>
+      <ul v-else class="list">
         <li
           v-for="list in lists"
           :key="list.id"
           class="list-item-container"
+          :class="{ active: list.id === currentListId }"
+          data-test="selector-row"
         >
           <button
+            type="button"
             class="list-item"
-            :class="{ active: list.id === currentListId }"
+            :aria-current="list.id === currentListId ? 'true' : undefined"
+            data-test="selector-select"
             @click="emit('select', list)"
           >
-            <span>{{ list.title }}</span>
-
+            <span class="title">{{ list.title }}</span>
             <i
               v-if="list.id === currentListId"
               class="ri-check-line"
+              aria-hidden="true"
             ></i>
           </button>
-          <div class="btn-actions">
-            <button type="button" class="icon-btn edit" @click="emit('edit', list.id)">
-              <i class="ri-pencil-line"></i>
-            </button>
-            <button @click.stop="listToRemove = list" class="icon-btn danger"  aria-label="Remover lista">
-              <i class="ri-delete-bin-line"></i>
-            </button>
-          </div>
-
+          <ActionMenu
+            :items="LIST_ACTIONS"
+            :label="`Ações para ${list.title}`"
+            @select="handleAction($event, list)"
+          />
         </li>
-        <p v-if="lists.length === 0" class="empty">
-          Nenhuma lista criada
-        </p>
       </ul>
-      <div v-if="listToRemove" class="confirm">
-        <p>
+
+      <div
+        v-if="listToRemove"
+        class="confirm"
+        role="alertdialog"
+        aria-labelledby="confirm-remove-text"
+        data-test="confirm-remove"
+      >
+        <p id="confirm-remove-text">
           Excluir <strong>{{ listToRemove.title }}</strong>?
         </p>
         <div class="confirm-actions">
-          <button class="btn ghost" @click="listToRemove = null">
+          <button ref="cancelRemoveButton" type="button" class="btn ghost" @click="listToRemove = null">
             Cancelar
           </button>
-          <button class="btn danger" @click="confirmRemove">
+          <button type="button" class="btn danger" data-test="confirm-remove-accept" @click="confirmRemove">
             Excluir
           </button>
         </div>
@@ -104,73 +128,116 @@ defineExpose({ open, close })
 </template>
 
 <style scoped>
+/* A lista rola por dentro; cabeçalho, link e confirmação ficam sempre visíveis. */
+.selector-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 
+.close-btn {
+  width: 44px;
+  height: 44px;
+  margin-right: calc(var(--space-xs) * -1);
+}
 
 .global-link {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: var(--space-sm);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.global-link i {
+  font-size: 1.2rem;
   color: var(--color-muted);
+}
+
+.global-link .chevron {
+  margin-left: auto;
+}
+
+.global-link:hover {
+  background: var(--color-surface);
 }
 
 hr {
   border: none;
   border-top: 1px solid var(--color-border);
-  margin: var(--space-sm) 0;
+  margin: var(--space-xs) 0;
 }
 
 .list {
+  flex: 1;
+  min-height: 0;
   list-style: none;
-  height: 30dvh;
-  overflow-y: scroll;
+  overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .list-item-container {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-
-.list-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm);
+  gap: 4px;
   border-radius: var(--radius-sm);
 }
 
-.list {
-  flex: 1;
-  overflow-y: auto;
+.list-item-container.active {
+  background: color-mix(in srgb, var(--color-primary), #fff 90%);
 }
 
-.list-row {
+.list-item {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+  text-align: left;
+  color: var(--color-text);
 }
 
-.icon-btn.subtle {
-  opacity: 0.5;
+.list-item:hover {
+  background: var(--color-surface);
 }
 
-.icon-btn.subtle:active {
-  opacity: 1;
+.list-item-container.active .list-item {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.list-item-container.active .list-item:hover {
+  background: transparent;
+}
+
+.title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .confirm {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-sm);
-  background-color: #eee;
-  border-radius:  var(--radius-md);
-  padding: var(--space-sm);
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  padding: var(--space-sm);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+.confirm p {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .confirm-actions {

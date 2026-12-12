@@ -19,6 +19,7 @@ import { useLists } from './composables/useLists';
 import { useAuth } from './composables/useAuth';
 import { useNotification } from './composables/useNotification';
 import { useAppDialogs } from './composables/useAppDialogs';
+import { useKeyboardInset } from './composables/useKeyboardInset';
 
 import { useInvitations } from './composables/useInvitations';
 import { getApiErrorMessage } from './api/client.ts';
@@ -28,7 +29,8 @@ const route = useRoute()
 const router = useRouter()
 
 //Composables init
-const { toast, showNotification } = useNotification()
+const { showNotification } = useNotification()
+useKeyboardInset()
 const { isAuthenticated, ensureIdentity, loading: authLoading } = useAuth()
 const { lists, getListById, createList,updateList, removeList, fetchLists, isLoading: listsLoading} = useLists()
 const dialogs = useAppDialogs();
@@ -49,18 +51,15 @@ function handleSelectList(list: DeepReadonly<List>): void {
   dialogs.closeListSelect();
 }
 
+// Erros sobem para o SaveList, que os mostra junto ao campo e mantém o sheet aberto.
 async function handleSaveList({ title, listId }: { title: string; listId: string | null }): Promise<void> {
-  try {
-    if (listId) {
-      await updateList(listId, title)
-      showNotification('Lista atualizada com sucesso', 'success')
-    } else {
-      const newList = await createList(title)
-      router.push({ name: 'list', params: { id: newList.id } })
-      showNotification('Lista criada com sucesso', 'success')
-    }
-  } catch (error) {
-    showNotification('Erro ao salvar lista: ' + getApiErrorMessage(error), 'error')
+  if (listId) {
+    await updateList(listId, title)
+    showNotification('Lista atualizada com sucesso', 'success')
+  } else {
+    const newList = await createList(title)
+    router.push({ name: 'list', params: { id: newList.id } })
+    showNotification('Lista criada com sucesso', 'success')
   }
 }
 
@@ -143,9 +142,6 @@ onMounted(async () => {
   <SaveList ref="saveListDialog" @save="handleSaveList" />
   <ShareList ref="shareListDialog" @share-list="handleShareList($event)"/>
   <CopyInvitation ref="invitationDialog" />
-  <SimpleToast  v-if="toast.show"
-      :message="toast.message"
-      :type="toast.type"
-      @close="toast.show = false" />
+  <SimpleToast />
 </template>
 

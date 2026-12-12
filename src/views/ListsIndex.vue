@@ -11,11 +11,11 @@ type FilterTab = 'all' | ListFilter
 const FILTER_TABS: { value: FilterTab; label: string; empty: string }[] = [
   { value: 'all', label: 'Todas', empty: 'Nenhuma lista' },
   { value: 'owned', label: 'Minhas', empty: 'Você ainda não criou nenhuma lista' },
-  { value: 'shared', label: 'Compartilhadas comigo', empty: 'Nenhuma lista compartilhada com você' },
+  { value: 'shared', label: 'Compartilhadas', empty: 'Nenhuma lista compartilhada com você' },
 ]
 
 const router = useRouter()
-const { lists, fetchFilteredListIds } = useLists()
+const { lists, hasFetched, fetchFilteredListIds } = useLists()
 
 const activeFilter = ref<FilterTab>('all')
 const filteredIds = ref<string[]>([])
@@ -24,6 +24,8 @@ const filterError = ref<string | null>(null)
 let filterRequest = 0
 
 const hasLists = computed(() => lists.value.length > 0)
+// Só é "vazio" depois que a primeira busca terminou; antes disso é carregamento.
+const isInitialLoading = computed(() => !hasFetched.value && !hasLists.value)
 
 // As listas exibidas vêm sempre do cache: assim, sair de uma lista ou mudar a contagem
 // de membros em outra tela já aparece aqui sem nova busca.
@@ -72,25 +74,41 @@ function openList(id: string) {
 
 <template>
   <section class="lists-index">
-    <!-- EMPTY STATE -->
-    <div v-if="!hasLists" class="empty-state">
-      <h1>✨ Bem-vindo</h1>
-      <p>
-        Crie listas para organizar tarefas,
-        compras e ideias em um só lugar.
-      </p>
+    <!-- INITIAL LOADING (o overlay global cobre a tela; aqui só evitamos piscar o estado vazio) -->
+    <p v-if="isInitialLoading" class="state" data-test="initial-loading">Carregando listas...</p>
 
-      <button type="button" class="btn primary" aria-label="Criar lista" @click="emit('create-list')">
-        <i class="ri-add-line"></i>
-        Criar primeira lista
+    <!-- EMPTY STATE: nenhuma lista (diferente de um filtro sem resultados) -->
+    <div v-else-if="!hasLists" class="empty-state" data-test="empty-state">
+      <span class="empty-icon" aria-hidden="true">
+        <i class="ri-list-check-2"></i>
+      </span>
+      <h1>Crie sua primeira lista</h1>
+      <p>Organize suas tarefas, compras e ideias em listas personalizadas.</p>
+
+      <button
+        type="button"
+        class="btn primary empty-action"
+        data-test="empty-create-list"
+        @click="emit('create-list')"
+      >
+        <i class="ri-add-line" aria-hidden="true"></i>
+        Criar lista
       </button>
     </div>
 
     <!-- LISTS OVERVIEW -->
     <div v-else>
-      <header class="intro">
-        <h1>📋 Suas listas</h1>
-        <p>Organize tudo em um lugar</p>
+      <header class="page-header">
+        <h1>Suas listas</h1>
+        <button
+          type="button"
+          class="btn primary new-list"
+          data-test="header-create-list"
+          @click="emit('create-list')"
+        >
+          <i class="ri-add-line" aria-hidden="true"></i>
+          Nova lista
+        </button>
       </header>
 
       <div class="filter-tabs" role="tablist" aria-label="Filtrar listas">
@@ -117,51 +135,78 @@ function openList(id: string) {
       <p v-else-if="visibleLists.length === 0" class="empty" data-test="filter-empty">
         {{ emptyMessage }}
       </p>
-      <div v-else class="lists-grid">
-        <ListCard
-          v-for="list in visibleLists"
-          :key="list.id"
-          :list="list"
-          @open="openList"
-        />
-      </div>
+      <ul v-else class="lists-grid">
+        <li v-for="list in visibleLists" :key="list.id">
+          <ListCard :list="list" @open="openList" />
+        </li>
+      </ul>
     </div>
   </section>
 </template>
 
 <style scoped>
-.lists-index {
-  padding: var(--space-md);
+/* EMPTY STATE
+   Centralizado na área útil: altura da tela menos o padding do .container
+   (que já reserva a navegação inferior) e a safe area. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(
+    100dvh - var(--space-md) * 2 - var(--bottom-nav-height) - env(safe-area-inset-bottom)
+  );
+  padding: var(--space-lg) var(--space-md);
+  text-align: center;
 }
 
-/* EMPTY STATE */
-.empty-state {
-  text-align: center;
-  padding: var(--space-lg) var(--space-md);
+.empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--space-md);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primary), #fff 88%);
+  color: var(--color-primary-dark);
+  font-size: 2rem;
 }
 
 .empty-state h1 {
-  margin-bottom: var(--space-sm);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin-bottom: var(--space-xs);
 }
 
 .empty-state p {
+  max-width: 32ch;
   color: var(--color-muted);
   margin-bottom: var(--space-lg);
 }
 
-.empty-state .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
+.empty-action {
+  min-height: var(--control-height);
+  padding-inline: var(--space-lg);
 }
 
-/* INTRO */
-.intro {
+/* PAGE HEADER */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
   margin-bottom: var(--space-md);
 }
 
-.intro p {
-  color: var(--color-muted);
+.page-header h1 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.new-list {
+  flex-shrink: 0;
+  min-height: 44px;
 }
 
 /* FILTER TABS */
@@ -175,17 +220,28 @@ function openList(id: string) {
 }
 
 .filter-tab {
-  flex: 1;
-  padding: var(--space-xs);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-xs);
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  color: var(--color-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+  transition: background-color 0.15s ease;
+}
+
+.filter-tab:not(.active):hover,
+.filter-tab:not(.active):active {
+  background: var(--color-surface);
 }
 
 .filter-tab.active {
   background: var(--color-bg);
-  color: var(--color-text, #1f2937);
-  font-weight: 500;
+  color: var(--color-primary-dark);
+  font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -206,6 +262,7 @@ function openList(id: string) {
 /* GRID */
 .lists-grid {
   display: grid;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  list-style: none;
 }
 </style>
