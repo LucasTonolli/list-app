@@ -73,7 +73,7 @@ async function handleAccept() {
   </div>
 
   <footer class="footer-info">
-    © 2026 · List App
+    © 2026 · Lists
   </footer>
 </div>
 </template>
