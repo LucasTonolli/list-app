@@ -49,6 +49,7 @@
     :aria-controls="props.expanded ? props.controls : undefined"
     title="Toque para adicionar · arraste para mover"
     data-test="fab"
+    data-tour="add-items"
     @pointerdown="onPointerDown"
     @click="onClick"
   >

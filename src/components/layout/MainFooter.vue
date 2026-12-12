@@ -33,6 +33,7 @@ const isSettings = computed(() => route.name === 'settings')
       v-if="isListDetail"
       type="button"
       class="nav-item"
+      data-tour="share-list"
       @click="emit('share-list')"
     >
       <i class="ri-user-add-line" aria-hidden="true"></i>

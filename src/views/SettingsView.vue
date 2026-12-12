@@ -6,6 +6,8 @@ import { useNotification } from '@/composables/useNotification'
 import { displayNameInitials } from '@/utils/memberIdentity'
 import EditDisplayNameSheet from '@/components/settings/EditDisplayNameSheet.vue'
 import PairingCodeSheet from '@/components/settings/PairingCodeSheet.vue'
+import HelpButton from '@/components/help/HelpButton.vue'
+import { settingsTour } from '@/tours/settings.tour'
 
 const { updateDisplayName } = useAuth()
 const { currentUser } = useCurrentUser()
@@ -27,10 +29,11 @@ async function saveDisplayName(next: string | null) {
   <section class="settings-page">
     <header class="page-header">
       <h1>Configurações</h1>
+      <HelpButton :tour="settingsTour" label="Ajuda sobre as configurações" />
     </header>
 
     <!-- PERFIL -->
-    <section class="card block" aria-labelledby="profile-title">
+    <section class="card block" aria-labelledby="profile-title" data-tour="profile">
       <h2 id="profile-title">Seu perfil</h2>
 
       <div class="profile">
@@ -65,6 +68,7 @@ async function saveDisplayName(next: string | null) {
         type="button"
         class="nav-row"
         data-test="open-pairing"
+        data-tour="pair-device"
         aria-haspopup="dialog"
         @click="pairingSheet?.open()"
       >
@@ -79,7 +83,7 @@ async function saveDisplayName(next: string | null) {
       </button>
     </section>
 
-    <p class="hint">
+    <p class="hint" data-tour="identity-access-info">
       <i class="ri-information-line" aria-hidden="true"></i>
       <span>
         Seu acesso está vinculado aos aparelhos conectados. Conecte outro aparelho para manter o
@@ -97,6 +101,14 @@ async function saveDisplayName(next: string | null) {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-right: calc(var(--space-xs) * -1);
 }
 
 .page-header h1 {
