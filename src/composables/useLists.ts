@@ -7,6 +7,8 @@ import { itemService } from "@/api/services/item"
 
 const lists = ref<List[]>([])
 const isLoading = ref(false)
+/** true depois da primeira busca do índice (com sucesso ou não): distingue "sem listas" de "carregando". */
+const hasFetched = ref(false)
 
 
 const createList = async (title: string): Promise<List> => {
@@ -45,6 +47,7 @@ const fetchLists = async () => {
     lists.value = fresh.map(list => ({ ...list, items: getListById(list.id)?.items ?? list.items }))
   } finally {
     isLoading.value = false
+    hasFetched.value = true
   }
 }
 
@@ -180,6 +183,7 @@ export function useLists() {
   return {
     lists: readonly(lists),
     isLoading,
+    hasFetched: readonly(hasFetched),
     fetchLists,
     fetchFilteredListIds,
     forgetList,

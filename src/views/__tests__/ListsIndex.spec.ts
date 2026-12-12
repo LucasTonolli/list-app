@@ -136,6 +136,32 @@ describe('ListsIndex', () => {
     expect(cardTitles(wrapper)).toEqual(['Minha lista'])
   })
 
+  it('mostra o estado vazio quando não há nenhuma lista', async () => {
+    getLists.mockResolvedValueOnce([])
+    await useLists().fetchLists()
+    const wrapper = await mountIndex()
+
+    const empty = wrapper.get('[data-test="empty-state"]')
+    expect(empty.get('h1').text()).toBe('Crie sua primeira lista')
+    expect(empty.text()).toContain('Organize suas tarefas, compras e ideias em listas personalizadas.')
+    expect(wrapper.find('[data-test="initial-loading"]').exists()).toBe(false)
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+
+    await wrapper.get('[data-test="empty-create-list"]').trigger('click')
+    expect(wrapper.emitted('create-list')).toHaveLength(1)
+  })
+
+  it('filtro sem resultados não mostra o estado vazio inicial', async () => {
+    const wrapper = await mountIndex()
+    getLists.mockResolvedValueOnce([])
+
+    await wrapper.get('[data-test="filter-owned"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="empty-state"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="filter-empty"]').text()).toBe('Você ainda não criou nenhuma lista')
+  })
+
   it('volta para "Todas" mostrando o cache completo', async () => {
     const wrapper = await mountIndex()
     getLists.mockResolvedValueOnce([shared])

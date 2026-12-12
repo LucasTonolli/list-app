@@ -74,7 +74,8 @@ const invitation: ActiveInvitation = {
   appUrl: `https://app.test/lists/${LIST_ID}/invitations/token-1`,
 }
 
-const { toast } = useNotification()
+const { toasts, clearNotifications } = useNotification()
+const lastToast = () => toasts.value[toasts.value.length - 1]
 
 async function seedCache(list: List) {
   services.getLists.mockResolvedValueOnce([list])
@@ -117,7 +118,7 @@ describe('ListMembers', () => {
     vi.clearAllMocks()
     vi.resetAllMocks()
     services.me.mockResolvedValue({ uuid: ME })
-    toast.value = { show: false, message: '', type: 'success' }
+    clearNotifications()
   })
 
   describe('como dono', () => {
@@ -175,7 +176,7 @@ describe('ListMembers', () => {
       expect(wrapper.findAll('[data-test="member-row"]')).toHaveLength(1)
       expect(wrapper.get('[data-test="member-count"]').text()).toBe('1 membro')
       expect(useLists().getListById(LIST_ID)?.sharedWith).toBe(1)
-      expect(toast.value.type).toBe('success')
+      expect(lastToast()?.type).toBe('success')
     })
 
     it('avisa que convites ativos continuam valendo após remover', async () => {
@@ -186,7 +187,7 @@ describe('ListMembers', () => {
       expect(wrapper.text()).toContain('Os convites ativos não serão revogados')
       await confirm(wrapper)
 
-      expect(toast.value.message).toContain('Convites ativos ainda permitem voltar pelo link')
+      expect(lastToast()?.message).toContain('Convites ativos ainda permitem voltar pelo link')
     })
 
     it('não remove quando a confirmação é cancelada', async () => {
@@ -207,8 +208,7 @@ describe('ListMembers', () => {
       await memberRow(wrapper, EDITOR).get('[data-test="remove-member"]').trigger('click')
       await confirm(wrapper)
 
-      expect(toast.value).toEqual({
-        show: true,
+      expect(lastToast()).toMatchObject({
         message: 'O dono não pode ser removido.',
         type: 'error',
       })
@@ -234,7 +234,7 @@ describe('ListMembers', () => {
       await wrapper.get('[data-test="revoke-invitation"]').trigger('click')
       await confirm(wrapper)
 
-      expect(toast.value.message).toBe('Convite já utilizado.')
+      expect(lastToast()?.message).toBe('Convite já utilizado.')
       expect(wrapper.findAll('[data-test="invitation-row"]')).toHaveLength(1)
     })
 
@@ -305,7 +305,7 @@ describe('ListMembers', () => {
       expect(useLists().getListById(LIST_ID)).toBeUndefined()
       // fetchLists foi chamado de novo depois do seed inicial
       expect(services.getLists).toHaveBeenCalledTimes(2)
-      expect(toast.value.message).toBe('Você saiu da lista')
+      expect(lastToast()?.message).toBe('Você saiu da lista')
     })
 
     it('mostra a mensagem da API em 409 ao sair e continua na tela', async () => {
@@ -317,8 +317,8 @@ describe('ListMembers', () => {
       await wrapper.get('[data-test="leave-list"]').trigger('click')
       await confirm(wrapper)
 
-      expect(toast.value.message).toBe('O dono não pode sair da lista. Exclua a lista.')
-      expect(toast.value.type).toBe('error')
+      expect(lastToast()?.message).toBe('O dono não pode sair da lista. Exclua a lista.')
+      expect(lastToast()?.type).toBe('error')
       expect(router.currentRoute.value.name).toBe('list-members')
     })
   })
@@ -331,7 +331,7 @@ describe('ListMembers', () => {
       const { router } = await mountMembers()
 
       expect(router.currentRoute.value.name).toBe('lists-index')
-      expect(toast.value.type).toBe('warning')
+      expect(lastToast()?.type).toBe('warning')
       expect(useLists().getListById(LIST_ID)).toBeUndefined()
     })
 
