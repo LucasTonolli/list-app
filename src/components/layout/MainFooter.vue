@@ -10,7 +10,8 @@ const emit = defineEmits<{
 const route = useRoute()
 const router = useRouter()
 
-const isListDetail = computed(() => route.name === 'list')
+// Compartilhar fica disponível no detalhe e na tela de membros (onde os convites são listados).
+const isListDetail = computed(() => route.name === 'list' || route.name === 'list-members')
 </script>
 
 <template>

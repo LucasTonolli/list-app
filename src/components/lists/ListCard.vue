@@ -19,7 +19,13 @@ const emit = defineEmits<{
     </div>
 
     <p class="meta">
-      {{ list.itemsCount }} itens
+      <span>{{ list.itemsCount }} itens</span>
+      <span v-if="list.sharedWith > 1">
+        · <i class="ri-team-line"></i> {{ list.sharedWith }} membros
+      </span>
+      <span v-if="list.role === 'editor'" class="shared-badge" data-test="shared-badge">
+        Compartilhada
+      </span>
     </p>
   </article>
 </template>
@@ -47,7 +53,21 @@ const emit = defineEmits<{
   font-size: 1rem;
 }
 
+.shared-badge {
+  margin-left: var(--space-xs);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary), #fff 85%);
+  color: var(--color-primary-dark);
+}
+
 .meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
   margin-top: var(--space-xs);
   color: var(--color-muted);
   font-size: 0.875rem;

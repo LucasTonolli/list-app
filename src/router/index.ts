@@ -13,6 +13,11 @@ const router = createRouter({
       name: 'list',
       component: () => import('../views/ListDetail.vue'),
     },
+    {
+      path: '/lists/:id/members',
+      name: 'list-members',
+      component: () => import('../views/ListMembers.vue'),
+    },
      {
       path: '/lists/:listId/invitations/:token',
       name: 'invitation',
