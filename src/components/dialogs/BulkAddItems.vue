@@ -226,7 +226,7 @@ defineExpose({ open, close })
           </button>
         </div>
 
-        <p id="bulk-hint" class="field-hint">Separe os itens por vírgulas ou pressione Enter</p>
+        <p id="bulk-hint" class="field-hint">Separe os itens por vírgulas, pressione Enter ou cole uma lista com um item por linha</p>
         <p v-if="error" class="field-error" role="alert" data-test="bulk-error">
           <i class="ri-error-warning-line" aria-hidden="true"></i>
           {{ error }}

@@ -105,7 +105,7 @@ function handleSelect(key: string) {
 </script>
 
 <template>
-  <div class="list-actions">
+  <div class="list-actions" data-tour="list-actions">
     <span v-if="isProcessing" class="processing" role="status" data-test="bulk-processing">
       <i class="ri-loader-4-line spin" aria-hidden="true"></i>
       <span class="sr-only">Processando itens...</span>

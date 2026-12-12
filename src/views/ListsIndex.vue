@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { useLists } from '@/composables/useLists'
 import { getApiErrorMessage } from '@/api/client'
 import ListCard from '@/components/lists/ListCard.vue'
+import HelpButton from '@/components/help/HelpButton.vue'
+import { homeTour } from '@/tours/home.tour'
 import type { ListFilter } from '@/types/models/ListRole'
 
 type FilterTab = 'all' | ListFilter
@@ -100,18 +102,22 @@ function openList(id: string) {
     <div v-else>
       <header class="page-header">
         <h1>Suas listas</h1>
-        <button
-          type="button"
-          class="btn primary new-list"
-          data-test="header-create-list"
-          @click="emit('create-list')"
-        >
-          <i class="ri-add-line" aria-hidden="true"></i>
-          Nova lista
-        </button>
+        <div class="header-actions">
+          <HelpButton :tour="homeTour" label="Ajuda sobre suas listas" />
+          <button
+            type="button"
+            class="btn primary new-list"
+            data-test="header-create-list"
+            data-tour="create-list"
+            @click="emit('create-list')"
+          >
+            <i class="ri-add-line" aria-hidden="true"></i>
+            Nova lista
+          </button>
+        </div>
       </header>
 
-      <div class="filter-tabs" role="tablist" aria-label="Filtrar listas">
+      <div class="filter-tabs" role="tablist" aria-label="Filtrar listas" data-tour="list-filters">
         <button
           v-for="tab in FILTER_TABS"
           :key="tab.value"
@@ -202,6 +208,13 @@ function openList(id: string) {
 .page-header h1 {
   font-size: 1.25rem;
   line-height: 1.3;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .new-list {
