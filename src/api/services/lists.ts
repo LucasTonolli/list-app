@@ -5,11 +5,17 @@ import type { ListResponse } from "@/types/dtos/list/ListResponseDTO";
 import { itemService } from "./item";
 import type { ListRaw } from "@/types/dtos/list/ListRaw";
 import type { ListsResponse } from "@/types/dtos/list/ListsResponse";
+import type { ListFilter } from "@/types/models/ListRole";
+import type { Member } from "@/types/models/Member";
+import type { MemberRaw } from "@/types/dtos/member/MemberRaw";
+import type { MembersResponse } from "@/types/dtos/member/MembersResponse";
 
 
 export const listService = {
-  async getLists(): Promise<List[]> {
-    const { data } = await client.get<ListsResponse>("/lists");
+  async getLists(filter?: ListFilter): Promise<List[]> {
+    const { data } = await client.get<ListsResponse>("/lists", {
+      params: filter ? { filter } : undefined,
+    });
     return data.lists.map(list => (this.transform(list)));
   },
 
@@ -32,10 +38,33 @@ export const listService = {
     await client.delete(`/lists/${id}`);
   },
 
+  async getMembers(listId: string): Promise<Member[]> {
+    const { data } = await client.get<MembersResponse>(`/lists/${listId}/members`);
+    return data.members.map(member => this.transformMember(member));
+  },
+
+  async removeMember(listId: string, userId: string): Promise<void> {
+    await client.delete(`/lists/${listId}/members/${userId}`);
+  },
+
+  async leave(listId: string): Promise<void> {
+    await client.post(`/lists/${listId}/leave`);
+  },
+
+  transformMember(raw: MemberRaw): Member {
+    return {
+      id: raw.uuid,
+      role: raw.role,
+      isOwner: raw.is_owner,
+      joinedAt: raw.joined_at
+    };
+  },
+
   transform(raw: ListRaw): List {
     return {
       id: raw.uuid,
       title: raw.title,
+      role: raw.role ?? null,
       itemsCount: raw.items_count,
       sharedWith: raw.shared_with_count,
       items: raw.items && raw.items?.length > 0 ? raw.items.map(item => (itemService.transform(item))) : [],

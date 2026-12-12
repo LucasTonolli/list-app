@@ -20,7 +20,7 @@ import { useAuth } from './composables/useAuth';
 import { useNotification } from './composables/useNotification';
 import { useAppDialogs } from './composables/useAppDialogs';
 
-import { invitationService } from './api/services/invitations';
+import { useInvitations } from './composables/useInvitations';
 import { getApiErrorMessage } from './api/client.ts';
 
 
@@ -32,6 +32,7 @@ const { toast, showNotification } = useNotification()
 const { isAuthenticated, ensureIdentity, loading: authLoading } = useAuth()
 const { lists, getListById, createList,updateList, removeList, fetchLists, isLoading: listsLoading} = useLists()
 const dialogs = useAppDialogs();
+const { createInvitation } = useInvitations()
 const {
   listSelect,
   saveListDialog,
@@ -86,8 +87,8 @@ function handleEdit(id: string): void {
 
 async function handleShareList({ quantity, expiresInMinutes }: { quantity: number; expiresInMinutes: number }) {
   try {
-    const response = await invitationService.create(listId.value, quantity, expiresInMinutes)
-    const url = import.meta.env.VITE_BASE_URL + `/lists/${listId.value}/invitations/${response.token}`
+    const response = await createInvitation(listId.value, quantity, expiresInMinutes)
+    const url = response.appUrl
     const expirationTime = new Date(response.expires_at)
     dialogs.closeShareList()
     showNotification('Convite criado com sucesso', 'success')
@@ -123,7 +124,7 @@ onMounted(async () => {
 
   <main class="container">
     <LoadingOverlay v-if="isAppBusy" message="Sincronizando dados..."/>
-    <RouterView @create-list="dialogs.openSaveList" />
+    <RouterView @create-list="dialogs.openSaveList" @share-list="dialogs.openShareList" />
   </main>
 
   <MainFooter

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import type { ListItem } from '@/types/models/ListItem'
 import { useNotification } from '@/composables/useNotification';
 import { useLists } from '@/composables/useLists';
+import { getApiErrorMessage } from '@/api/client';
 
 defineProps<{
   item: ListItem
@@ -22,7 +23,12 @@ function toggleExpand() {
 }
 
 async function handleToggle(item: ListItem): Promise<void> {
-  await toggleItem(item.listId, item.id);
+  try {
+    await toggleItem(item.listId, item.id);
+  } catch (error) {
+    showNotification('Erro ao atualizar item: ' + getApiErrorMessage(error), 'error')
+    return
+  }
   const list = getListById(item.listId)
   const updatedItem = list?.items.find(i => i.id === item.id)
 
@@ -35,7 +41,12 @@ async function handleToggle(item: ListItem): Promise<void> {
 }
 
 async function handleRemove(item: ListItem): Promise<void> {
-  await removeItem(item.listId, item.id)
+  try {
+    await removeItem(item.listId, item.id)
+  } catch (error) {
+    showNotification('Erro ao remover item: ' + getApiErrorMessage(error), 'error')
+    return
+  }
 
   showNotification('Item removido com sucesso', 'success')
 }

@@ -17,11 +17,10 @@ import ListItemRow from '@/components/lists/ListItemRow.vue';
 //Types
 import type { ListItem } from '@/types/models/ListItem';
 import { useNotification } from '@/composables/useNotification';
-import { getApiErrorMessage } from '@/api/client';
-import { AxiosError } from 'axios';
+import { getApiErrorMessage, getApiErrorStatus } from '@/api/client';
 
 const { showNotification } = useNotification()
-const { getListById, fetchListById, addItem, updateItem } = useLists()
+const { getListById, fetchListById, addItem, updateItem, forgetList } = useLists()
 const route = useRoute()
 const router = useRouter()
 
@@ -84,8 +83,15 @@ async function loadData() {
     scheduleNextPoll();
 
   } catch (error: unknown) {
-    if(error instanceof AxiosError && error.response?.status === 404) {
+    const status = getApiErrorStatus(error)
+    if(status === 404) {
       router.replace({ name: 'not-found' });
+      return;
+    } else if (status === 403) {
+      // Ex.: o usuário foi removido da lista por outra pessoa.
+      forgetList(listId.value)
+      showNotification('Você não tem mais acesso a esta lista.', 'warning')
+      router.replace({ name: 'lists-index' })
       return;
     } else{
       const message = getApiErrorMessage(error);
@@ -119,6 +125,18 @@ onUnmounted(() => {
 
 <template>
   <section class="">
+    <RouterLink
+      v-if="list"
+      :to="{ name: 'list-members', params: { id: listId } }"
+      class="members-link"
+      data-test="members-link"
+    >
+      <i class="ri-team-line"></i>
+      <span>{{ list.sharedWith }} {{ list.sharedWith === 1 ? 'membro' : 'membros' }}</span>
+      <span v-if="list.role === 'editor'" class="shared-badge">Compartilhada</span>
+      <i class="ri-arrow-right-s-line chevron"></i>
+    </RouterLink>
+
     <div class="list-container">
       <ListItemRow
         v-for="item in items"
@@ -158,6 +176,31 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.members-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  margin-bottom: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.members-link .chevron {
+  margin-left: auto;
+}
+
+.shared-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary), #fff 85%);
+  color: var(--color-primary-dark);
+}
+
 .list-container {
   display: flex;
   flex-direction: column;
