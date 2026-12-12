@@ -24,6 +24,7 @@ export function makeRouter() {
       { path: '/', name: 'lists-index', component: Stub },
       { path: '/lists/:id', name: 'list', component: Stub },
       { path: '/lists/:id/members', name: 'list-members', component: Stub },
+      { path: '/configuracoes', name: 'settings', component: Stub },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: Stub },
     ],
   })

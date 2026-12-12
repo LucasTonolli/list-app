@@ -7,6 +7,7 @@ import { identityService } from '@/api/services/identity'
 import { useLists } from '@/composables/useLists'
 import { useInvitations } from '@/composables/useInvitations'
 import { useNotification } from '@/composables/useNotification'
+import { useCurrentUser } from '@/composables/useCurrentUser'
 import { apiError, makeList, makeRouter } from '@/test/helpers'
 import type { Member } from '@/types/models/Member'
 import type { ActiveInvitation } from '@/types/models/ActiveInvitation'
@@ -54,13 +55,13 @@ const EDITOR = 'cccccccc-3333-3333-3333-333333333333'
 const LIST_ID = 'list-1'
 
 const ownerMembers: Member[] = [
-  { id: ME, role: 'owner', isOwner: true, joinedAt: '2026-02-03T16:23:31Z' },
-  { id: EDITOR, role: 'editor', isOwner: false, joinedAt: null },
+  { id: ME, displayName: null, role: 'owner', isOwner: true, joinedAt: '2026-02-03T16:23:31Z' },
+  { id: EDITOR, displayName: null, role: 'editor', isOwner: false, joinedAt: null },
 ]
 
 const editorMembers: Member[] = [
-  { id: OTHER_OWNER, role: 'owner', isOwner: true, joinedAt: '2026-02-03T16:23:31Z' },
-  { id: ME, role: 'editor', isOwner: false, joinedAt: '2026-02-04T10:00:00Z' },
+  { id: OTHER_OWNER, displayName: 'Mae', role: 'owner', isOwner: true, joinedAt: '2026-02-03T16:23:31Z' },
+  { id: ME, displayName: null, role: 'editor', isOwner: false, joinedAt: '2026-02-04T10:00:00Z' },
 ]
 
 const invitation: ActiveInvitation = {
@@ -117,7 +118,9 @@ describe('ListMembers', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.resetAllMocks()
-    services.me.mockResolvedValue({ uuid: ME })
+    services.me.mockResolvedValue({ uuid: ME, displayName: null })
+    // O usuário atual é estado de módulo: sem isso o apelido de um teste vaza para o próximo.
+    useCurrentUser().clearCurrentUser()
     clearNotifications()
   })
 
@@ -273,6 +276,9 @@ describe('ListMembers', () => {
     it('mostra "Sair da lista" e esconde remover, convites e dica do dono', async () => {
       const { wrapper } = await setupAsEditor()
 
+      expect(memberRow(wrapper, OTHER_OWNER).text()).toContain('Mae')
+      expect(memberRow(wrapper, OTHER_OWNER).text()).not.toContain('Membro bbbbbb')
+
       expect(memberRow(wrapper, ME).text()).toContain('Você')
       expect(memberRow(wrapper, OTHER_OWNER).text()).toContain('Dono')
       expect(wrapper.find('[data-test="remove-member"]').exists()).toBe(false)
@@ -346,6 +352,30 @@ describe('ListMembers', () => {
       await wrapper.get('[data-test="members-error"] button').trigger('click')
       await flushPromises()
       expect(wrapper.findAll('[data-test="member-row"]')).toHaveLength(2)
+    })
+  })
+
+  describe('apelidos', () => {
+    it('mostra o próprio apelido do estado global e usa o apelido ao confirmar remoção', async () => {
+      services.me.mockResolvedValue({ uuid: ME, displayName: 'Pai' })
+      await seedCache(makeList({ id: LIST_ID, role: 'owner', sharedWith: 2 }))
+      services.getMembers.mockResolvedValue([
+        { ...ownerMembers[0]!, displayName: 'Nome antigo' },
+        { ...ownerMembers[1]!, displayName: 'Ana' },
+      ])
+      services.getActive.mockResolvedValue([])
+      const { wrapper } = await mountMembers()
+
+      expect(memberRow(wrapper, ME).text()).toContain('Pai')
+      expect(memberRow(wrapper, ME).text()).not.toContain('Nome antigo')
+
+      // Editar o apelido em Configurações reflete aqui sem recarregar.
+      useCurrentUser().setCurrentUser({ uuid: ME, displayName: 'Papai' })
+      await flushPromises()
+      expect(memberRow(wrapper, ME).text()).toContain('Papai')
+
+      await memberRow(wrapper, EDITOR).get('[data-test="remove-member"]').trigger('click')
+      expect(wrapper.text()).toContain('Remover Ana desta lista?')
     })
   })
 })

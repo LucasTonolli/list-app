@@ -18,7 +18,12 @@ const router = createRouter({
       name: 'list-members',
       component: () => import('../views/ListMembers.vue'),
     },
-     {
+    {
+      path: '/configuracoes',
+      name: 'settings',
+      component: () => import('../views/SettingsView.vue'),
+    },
+    {
       path: '/lists/:listId/invitations/:token',
       name: 'invitation',
       component: () => import('../views/AcceptInviteView.vue'),

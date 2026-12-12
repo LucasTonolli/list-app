@@ -54,6 +54,7 @@ export const listService = {
   transformMember(raw: MemberRaw): Member {
     return {
       id: raw.uuid,
+      displayName: raw.display_name ?? null,
       role: raw.role,
       isOwner: raw.is_owner,
       joinedAt: raw.joined_at

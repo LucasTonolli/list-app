@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import { authToken, clearAuthToken } from "@/api/authToken";
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -9,8 +10,12 @@ const client = axios.create({
   },
 });
 
+/** Mensagem padrão para falhas de comunicação (sem resposta do servidor). */
+export const NETWORK_ERROR_MESSAGE =
+  "Não foi possível conectar. Verifique sua internet e tente novamente.";
+
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  const token = authToken.value;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -20,8 +25,13 @@ client.interceptors.request.use((config) => {
 client.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem("token");
+    // 401 = token rejeitado pela API. Só descarta se foi o token atual que falhou:
+    // uma resposta atrasada de um token antigo não pode apagar uma sessão nova.
+    if (error instanceof AxiosError && error.response?.status === 401) {
+      const sent = error.config?.headers?.Authorization;
+      if (sent && authToken.value && sent === `Bearer ${authToken.value}`) {
+        clearAuthToken();
+      }
     }
 
     // Repassa o erro original para quem chamou: sem isso o status HTTP
@@ -50,6 +60,11 @@ export function getApiErrorStatus(error: unknown): number | undefined {
     return error.response?.status;
   }
   return undefined;
+}
+
+/** Requisição que não chegou a ter resposta (offline, timeout, CORS, servidor fora). */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof AxiosError && !error.response;
 }
 
 export default client;

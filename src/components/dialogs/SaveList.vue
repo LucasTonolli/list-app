@@ -98,7 +98,7 @@ defineExpose({ open, openForEdit, close })
       </header>
 
       <div class="form-field">
-        <label for="list-title" class="label">Nome da lista</label>
+        <label for="list-title" class="form-label">Nome da lista</label>
         <input
           id="list-title"
           ref="input"
@@ -142,65 +142,9 @@ defineExpose({ open, openForEdit, close })
   margin-right: calc(var(--space-xs) * -1);
 }
 
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: var(--space-md);
-}
-
-.label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text);
-}
-
-.control {
-  min-height: var(--control-height);
-  border-radius: var(--radius-md);
-  /* 16px evita o zoom automático do iOS ao focar o campo. */
-  font-size: 1rem;
-}
-
-.control:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary), transparent 80%);
-}
-
-.control.invalid {
-  border-color: #dc2626;
-}
-
-.control.invalid:focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626, transparent 80%);
-}
-
-.control:disabled {
-  background: var(--color-surface);
-}
-
-.field-error {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.85rem;
-  color: #dc2626;
-}
-
 .submit {
   width: 100%;
   min-height: var(--control-height);
 }
 
-.spin {
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spin { animation: none; }
-}
 </style>

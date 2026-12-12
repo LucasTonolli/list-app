@@ -1,20 +1,30 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { identityService } from '@/api/services/identity'
+import type { CurrentUser } from '@/types/models/CurrentUser'
 
-const currentUserId = ref<string | null>(null)
+const currentUser = ref<CurrentUser | null>(null)
+const currentUserId = computed(() => currentUser.value?.uuid ?? null)
 let pending: Promise<string | null> | null = null
 
+function setCurrentUser(user: CurrentUser) {
+  currentUser.value = { ...user }
+}
+
+function clearCurrentUser() {
+  currentUser.value = null
+}
+
 /**
- * Busca (uma vez) o uuid do usuário autenticado em GET /api/user.
+ * Garante o uuid do usuário autenticado (GET /api/user), normalmente já carregado pela sessão.
  * Em caso de falha devolve null e permite tentar de novo depois.
  */
 function ensureCurrentUser(): Promise<string | null> {
-  if (currentUserId.value) return Promise.resolve(currentUserId.value)
+  if (currentUser.value) return Promise.resolve(currentUser.value.uuid)
   if (!pending) {
     pending = identityService
       .me()
       .then((user) => {
-        currentUserId.value = user.uuid
+        setCurrentUser(user)
         return user.uuid
       })
       .catch((error) => {
@@ -30,7 +40,10 @@ function ensureCurrentUser(): Promise<string | null> {
 
 export function useCurrentUser() {
   return {
+    currentUser,
     currentUserId,
     ensureCurrentUser,
+    setCurrentUser,
+    clearCurrentUser,
   }
 }

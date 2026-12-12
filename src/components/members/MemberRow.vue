@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Member } from '@/types/models/Member'
-import { memberAvatarColor, shortMemberLabel } from '@/utils/memberIdentity'
+import { displayNameInitials, memberAvatarColor, memberLabel } from '@/utils/memberIdentity'
 
 const props = defineProps<{
   member: Member
@@ -14,8 +14,14 @@ const emit = defineEmits<{
   (e: 'remove'): void
 }>()
 
-const label = computed(() => shortMemberLabel(props.member.id))
-const initials = computed(() => props.member.id.slice(0, 2).toUpperCase())
+// Sem apelido, o uuid curto é o fallback. A cor do avatar vem do uuid, então dois membros
+// com o mesmo apelido continuam visualmente distintos.
+const label = computed(() => memberLabel(props.member))
+const initials = computed(() =>
+  props.member.displayName
+    ? displayNameInitials(props.member.displayName)
+    : props.member.id.slice(0, 2).toUpperCase(),
+)
 const avatarColor = computed(() => memberAvatarColor(props.member.id))
 const joinedLabel = computed(() =>
   props.member.joinedAt ? new Date(props.member.joinedAt).toLocaleDateString('pt-BR') : null,
@@ -87,6 +93,8 @@ const joinedLabel = computed(() =>
 
 .name {
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: var(--space-xs);
