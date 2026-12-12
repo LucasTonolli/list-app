@@ -22,7 +22,7 @@ import ConfirmDialog from '@/components/dialogs/ConfirmDialog.vue'
 import type { Member } from '@/types/models/Member'
 import type { ActiveInvitation } from '@/types/models/ActiveInvitation'
 import type { ListRole } from '@/types/models/ListRole'
-import { shortMemberLabel } from '@/utils/memberIdentity'
+import { memberLabel } from '@/utils/memberIdentity'
 
 const emit = defineEmits<{
   (e: 'share-list'): void
@@ -33,7 +33,7 @@ const router = useRouter()
 const { showNotification } = useNotification()
 const { getListById, forgetList, leaveList, fetchLists, setListRole, setListMemberCount } =
   useLists()
-const { currentUserId, ensureCurrentUser } = useCurrentUser()
+const { currentUser, currentUserId, ensureCurrentUser } = useCurrentUser()
 const { revision: invitationsRevision } = useInvitations()
 
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
@@ -68,8 +68,18 @@ const role = computed<ListRole | null>(() => {
 const isOwner = computed(() => role.value === 'owner')
 const isEditor = computed(() => role.value === 'editor')
 
+/**
+ * O próprio apelido vem do estado global (GET /api/user, PATCH /me): assim uma edição feita em
+ * Configurações aparece aqui sem recarregar os membros.
+ */
 const sortedMembers = computed(() =>
-  [...members.value].sort((a, b) => Number(b.isOwner) - Number(a.isOwner)),
+  members.value
+    .map((member) =>
+      member.id === currentUserId.value && currentUser.value
+        ? { ...member, displayName: currentUser.value.displayName }
+        : member,
+    )
+    .sort((a, b) => Number(b.isOwner) - Number(a.isOwner)),
 )
 
 function handleAccessLost() {
@@ -136,7 +146,7 @@ async function loadInvitations() {
 }
 
 async function confirmRemoveMember(member: Member) {
-  const label = shortMemberLabel(member.id)
+  const label = memberLabel(member)
   const confirmed = await confirmDialog.value?.ask({
     title: 'Remover membro',
     message:

@@ -10,13 +10,15 @@ const emit = defineEmits<{
   (e: 'select-list'): void
 }>()
 
-// Na tela inicial as listas já estão visíveis; o seletor só faz sentido nas demais telas.
+// Na tela inicial as listas já estão visíveis e em Configurações não há lista ativa:
+// o seletor só faz sentido nas telas de lista.
 const route = useRoute()
+const HIDDEN_ON = ['lists-index', 'settings']
 </script>
 
 
 <template>
-  <header v-if="route.name !== 'lists-index'" class="header">
+  <header v-if="!HIDDEN_ON.includes(String(route.name))" class="header">
     <button type="button" class="list-select" @click="emit('select-list')" aria-label="Selecionar lista">
       <span class="name">{{ currentList?.title ?? 'Selecionar lista' }}</span>
       <i class="ri-arrow-down-s-line" aria-hidden="true"></i>

@@ -178,6 +178,12 @@ const removeItem = async (listId: string, itemId: string) => {
   list.items = list.items.filter(item => item.id !== itemId)
 }
 
+/** Esquece o cache (sessão encerrada): outra identidade não pode ver as listas anteriores. */
+const resetLists = () => {
+  lists.value = []
+  hasFetched.value = false
+}
+
 export function useLists() {
 
   return {
@@ -185,6 +191,7 @@ export function useLists() {
     isLoading,
     hasFetched: readonly(hasFetched),
     fetchLists,
+    resetLists,
     fetchFilteredListIds,
     forgetList,
     leaveList,

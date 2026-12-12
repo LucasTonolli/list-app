@@ -12,12 +12,20 @@ const router = useRouter()
 
 // Compartilhar fica disponível no detalhe e na tela de membros (onde os convites são listados).
 const isListDetail = computed(() => route.name === 'list' || route.name === 'list-members')
+const isHome = computed(() => route.name === 'lists-index')
+const isSettings = computed(() => route.name === 'settings')
 </script>
 
 <template>
-  <nav class="bottom-nav">
-    <button type="button" class="nav-item" @click="router.push({ name: 'lists-index' })" aria-label="Início">
-      <i class="ri-home-5-line"></i>
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button
+      type="button"
+      class="nav-item"
+      :class="{ active: isHome }"
+      :aria-current="isHome ? 'page' : undefined"
+      @click="router.push({ name: 'lists-index' })"
+    >
+      <i :class="isHome ? 'ri-home-5-fill' : 'ri-home-5-line'" aria-hidden="true"></i>
       <span>Início</span>
     </button>
 
@@ -26,15 +34,26 @@ const isListDetail = computed(() => route.name === 'list' || route.name === 'lis
       type="button"
       class="nav-item"
       @click="emit('share-list')"
-      aria-label="Compartilhar lista"
     >
-      <i class="ri-user-add-line"></i>
+      <i class="ri-user-add-line" aria-hidden="true"></i>
       <span>Compartilhar</span>
     </button>
 
-    <button type="button" class="nav-item" @click="emit('create-list')" aria-label="Nova lista">
-      <i class="ri-add-circle-line"></i>
+    <button type="button" class="nav-item" @click="emit('create-list')">
+      <i class="ri-add-circle-line" aria-hidden="true"></i>
       <span>Nova lista</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      :class="{ active: isSettings }"
+      :aria-current="isSettings ? 'page' : undefined"
+      data-test="nav-settings"
+      @click="router.push({ name: 'settings' })"
+    >
+      <i :class="isSettings ? 'ri-settings-3-fill' : 'ri-settings-3-line'" aria-hidden="true"></i>
+      <span>Configurações</span>
     </button>
   </nav>
 </template>
@@ -57,10 +76,12 @@ const isListDetail = computed(() => route.name === 'list' || route.name === 'lis
 
 .nav-item {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   font-size: 0.7rem;
   color: var(--color-muted);
   padding: var(--space-xs) 0;
@@ -68,12 +89,24 @@ const isListDetail = computed(() => route.name === 'list' || route.name === 'lis
   transition: color 0.15s;
 }
 
+.nav-item span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .nav-item i {
   font-size: 1.4rem;
 }
 
 .nav-item:hover,
-.nav-item:active {
-  color: var(--color-primary);
+.nav-item:active,
+.nav-item.active {
+  color: var(--color-primary-dark);
+}
+
+.nav-item.active span {
+  font-weight: 600;
 }
 </style>

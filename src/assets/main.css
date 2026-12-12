@@ -303,3 +303,122 @@ input:focus, textarea:focus {
   width: 100%;
 }
 
+
+/* Secundário com contorno: ações alternativas ao lado de um botão primário. */
+.btn.outline {
+  background: var(--color-bg);
+  color: var(--color-primary-dark);
+  border: 1px solid var(--color-border);
+}
+
+.btn.outline:active {
+  background: var(--color-surface);
+}
+
+/* =========================
+   FORM FIELDS (sheets e telas de acesso)
+========================= */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: var(--space-md);
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.control {
+  min-height: var(--control-height);
+  border-radius: var(--radius-md);
+  /* 16px evita o zoom automático do iOS ao focar o campo. */
+  font-size: 1rem;
+}
+
+.control:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary), transparent 80%);
+}
+
+.control.invalid {
+  border-color: #dc2626;
+}
+
+.control.invalid:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626, transparent 80%);
+}
+
+.control:disabled {
+  background: var(--color-surface);
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: #dc2626;
+}
+
+.field-error i {
+  line-height: 1.4;
+}
+
+/* Texto auxiliar abaixo do campo; #6b7280 sobre branco passa de 4.5:1. */
+.field-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+}
+
+/* =========================
+   ACCESS SCREENS (boas-vindas e conexão de aparelho)
+   Ocupam a área útil inteira: não há navegação inferior antes da identidade.
+========================= */
+.access-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--space-md) * 2 - env(safe-area-inset-bottom));
+  padding: var(--space-lg) var(--space-md);
+}
+
+.access-screen h1 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  margin-bottom: var(--space-xs);
+}
+
+.access-screen h1:focus {
+  outline: none;
+}
+
+.access-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--space-md);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primary), #fff 88%);
+  color: var(--color-primary-dark);
+  font-size: 2rem;
+}
