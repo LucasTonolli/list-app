@@ -16,8 +16,8 @@ export default defineConfig({
       manifest: {
         // Identidade estável do app instalado: não muda se start_url mudar no futuro.
         id: '/',
-        name: 'Lists',
-        short_name: 'Lists',
+        name: 'Listuna',
+        short_name: 'Listuna',
         description: 'Gerencie suas listas colaborativas',
         theme_color: '#4F46E5',
         background_color: '#ffffff',
