@@ -11,7 +11,7 @@ type FilterTab = 'all' | ListFilter
 const FILTER_TABS: { value: FilterTab; label: string; empty: string }[] = [
   { value: 'all', label: 'Todas', empty: 'Nenhuma lista' },
   { value: 'owned', label: 'Minhas', empty: 'Você ainda não criou nenhuma lista' },
-  { value: 'shared', label: 'Compartilhadas comigo', empty: 'Nenhuma lista compartilhada com você' },
+  { value: 'shared', label: 'Compartilhadas', empty: 'Nenhuma lista compartilhada com você' },
 ]
 
 const router = useRouter()
@@ -88,9 +88,17 @@ function openList(id: string) {
 
     <!-- LISTS OVERVIEW -->
     <div v-else>
-      <header class="intro">
-        <h1>📋 Suas listas</h1>
-        <p>Organize tudo em um lugar</p>
+      <header class="page-header">
+        <h1>Suas listas</h1>
+        <button
+          type="button"
+          class="btn primary new-list"
+          data-test="header-create-list"
+          @click="emit('create-list')"
+        >
+          <i class="ri-add-line" aria-hidden="true"></i>
+          Nova lista
+        </button>
       </header>
 
       <div class="filter-tabs" role="tablist" aria-label="Filtrar listas">
@@ -117,23 +125,16 @@ function openList(id: string) {
       <p v-else-if="visibleLists.length === 0" class="empty" data-test="filter-empty">
         {{ emptyMessage }}
       </p>
-      <div v-else class="lists-grid">
-        <ListCard
-          v-for="list in visibleLists"
-          :key="list.id"
-          :list="list"
-          @open="openList"
-        />
-      </div>
+      <ul v-else class="lists-grid">
+        <li v-for="list in visibleLists" :key="list.id">
+          <ListCard :list="list" @open="openList" />
+        </li>
+      </ul>
     </div>
   </section>
 </template>
 
 <style scoped>
-.lists-index {
-  padding: var(--space-md);
-}
-
 /* EMPTY STATE */
 .empty-state {
   text-align: center;
@@ -155,13 +156,23 @@ function openList(id: string) {
   gap: var(--space-xs);
 }
 
-/* INTRO */
-.intro {
+/* PAGE HEADER */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
   margin-bottom: var(--space-md);
 }
 
-.intro p {
-  color: var(--color-muted);
+.page-header h1 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.new-list {
+  flex-shrink: 0;
+  min-height: 44px;
 }
 
 /* FILTER TABS */
@@ -175,17 +186,28 @@ function openList(id: string) {
 }
 
 .filter-tab {
-  flex: 1;
-  padding: var(--space-xs);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-xs);
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  color: var(--color-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+  transition: background-color 0.15s ease;
+}
+
+.filter-tab:not(.active):hover,
+.filter-tab:not(.active):active {
+  background: var(--color-surface);
 }
 
 .filter-tab.active {
   background: var(--color-bg);
-  color: var(--color-text, #1f2937);
-  font-weight: 500;
+  color: var(--color-primary-dark);
+  font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -206,6 +228,7 @@ function openList(id: string) {
 /* GRID */
 .lists-grid {
   display: grid;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  list-style: none;
 }
 </style>

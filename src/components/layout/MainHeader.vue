@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { List } from '@/types/models/List';
+import { useRoute } from 'vue-router';
 
 defineProps<{
   currentList: List|undefined
@@ -8,14 +9,17 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'select-list'): void
 }>()
+
+// Na tela inicial as listas já estão visíveis; o seletor só faz sentido nas demais telas.
+const route = useRoute()
 </script>
 
 
 <template>
-  <header class="header">
+  <header v-if="route.name !== 'lists-index'" class="header">
     <button type="button" class="list-select" @click="emit('select-list')" aria-label="Selecionar lista">
       <span class="name">{{ currentList?.title ?? 'Selecionar lista' }}</span>
-      <i class="ri-arrow-down-s-line"></i>
+      <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
     </button>
   </header>
 </template>
@@ -26,7 +30,7 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-md);
+  padding: var(--space-xs) var(--space-md);
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
 }
@@ -35,6 +39,7 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   gap: 4px;
+  min-height: 44px;
   font-size: 1rem;
   font-weight: 500;
 }
